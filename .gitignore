@@ -1,0 +1,15 @@
+.env
+__pycache__/
+*.db
+node_modules/
+dist/
+myvenv/
+venv/
+.venv/
+
+# git init
+# git add .
+# git commit -m "VibeHub V1"
+# git branch -M main
+# git remote add origin https://github.com/kaleeldev33-sudo/VibeHub.git
+# git push -u origin main
