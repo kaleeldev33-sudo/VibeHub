@@ -6,6 +6,8 @@ dist/
 myvenv/
 venv/
 .venv/
+env/
+video-hub-api/env/
 
 # git init
 # git add .
@@ -13,3 +15,13 @@ venv/
 # git branch -M main
 # git remote add origin https://github.com/kaleeldev33-sudo/VibeHub.git
 # git push -u origin main
+
+myenv/
+uploads/
+video-hub-api/myenv/
+video-hub-api/uploads/
+*.mp4
+*.MP4
+*.mov
+*.db
+__pycache__/
