@@ -23,6 +23,10 @@ function MainApp() {
   const [token, setToken] = useState(() => localStorage.getItem("token") || "")
   const [videos, setVideos] = useState([])
   const [userVideos, setUserVideos] = useState([])
+
+  // Fallback: unknown page = show dashboard, never black screen
+const knownPages = ["dashboard", "wallet", "leaderboard", "earn", "spin", "message"]
+const safePage = knownPages.includes(page) ? page : "dashboard"
   // --- WHOSE PROFILE WE DEY VIEW? null = my own, "john" = John own ---
   const [profileUser, setProfileUser] = useState(null)
 
@@ -139,19 +143,33 @@ function MainApp() {
   if(page==="profile") return <Profile user={user} token={token} setPage={setPage} onLogout={logout} videos={userVideos} profileUsername={profileUser || user} onBack={clearProfileUser} onOpenMyProfile={openMyProfile} />
   if(page==="create") return <CreatePage setPage={setPage} onVideoCreated={(v)=>{setVideos(x=>[v,...x]); setPage("dashboard")}} token={token} user={user} />
 
-  return (
-    <div className="min-h-screen bg-black flex justify-center">
-      <div className="w-full max-w-[430px] bg-black min-h-screen relative">
-        {page==="dashboard" && <VideoFeed user={user} token={token} setPage={setPage} videos={videos} setVideos={setVideos} onOpenProfile={openProfile} />}
+  // return (
+  //   <div className="min-h-screen bg-black flex justify-center">
+  //     <div className="w-full max-w-[430px] bg-black min-h-screen relative">
+  //       {page==="dashboard" && <VideoFeed user={user} token={token} setPage={setPage} videos={videos} setVideos={setVideos} onOpenProfile={openProfile} />}
         
-        {page==="wallet" && <WalletPage user={user} token={token} setPage={setPage} />}
-        {page==="leaderboard" && <LeaderboardPage setPage={setPage} />}
-        {page==="earn" && <EarnCoinsPage setPage={setPage} user={user} token={token} API={API} />}
-        {page==="spin" && <SpinPage setPage={setPage} user={user} token={token} API={API} />}
-        {page==="message" && <MessagePage setPage={setPage} user={user} token={token} API={API} />}
-      </div>
+  //       {page==="wallet" && <WalletPage user={user} token={token} setPage={setPage} />}
+  //       {page==="leaderboard" && <LeaderboardPage setPage={setPage} />}
+  //       {page==="earn" && <EarnCoinsPage setPage={setPage} user={user} token={token} API={API} />}
+  //       {page==="spin" && <SpinPage setPage={setPage} user={user} token={token} API={API} />}
+  //       {page==="message" && <MessagePage setPage={setPage} user={user} token={token} API={API} />}
+  //     </div>
+  //   </div>
+  // )
+
+  return (
+  <div className="min-h-screen bg-black flex justify-center">
+    <div className="w-full max-w-[430px] bg-black min-h-screen relative">
+      {safePage==="dashboard" && <VideoFeed user={user} token={token} setPage={setPage} videos={videos} setVideos={setVideos} onOpenProfile={openProfile} />}
+      
+      {safePage==="wallet" && <WalletPage user={user} token={token} setPage={setPage} />}
+      {safePage==="leaderboard" && <LeaderboardPage setPage={setPage} />}
+      {safePage==="earn" && <EarnCoinsPage setPage={setPage} user={user} token={token} API={API} />}
+      {safePage==="spin" && <SpinPage setPage={setPage} user={user} token={token} API={API} />}
+      {safePage==="message" && <MessagePage setPage={setPage} user={user} token={token} API={API} />}
     </div>
-  )
+  </div>
+)
 }
 
 export default function App(){
