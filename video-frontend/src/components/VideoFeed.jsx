@@ -113,9 +113,7 @@ export default function VideoFeed({ user, setPage, token, videos: propVideos, se
     { id: 1, username: "alexander", caption: "Skate run tonight", likes: 1200, comments: 1, shares: 23, saves: 13, video_url: "/test.mp4", commentsList: ["Fire 🔥"], like_count: 1200, view_count: 500, sound_name: "Original sound", title: "Prototyping the new dashboard flow.", owner: { username: "kaleel_dev" }, image_url: "https://images.unsplash.com/photo-1501504905252-473c47e087f8?w=800&q=80" }
   ]);
 
-  const videos = propVideos || localVideos;
-  const setVideos = setPropVideos || setLocalVideos;
-
+const videos = propVideos && propVideos.length ? propVideos : localVideos;
   const [current, setCurrent] = useState(0);
   const [liked, setLiked] = useState({});
   const [saved, setSaved] = useState(() => {
@@ -395,8 +393,7 @@ export default function VideoFeed({ user, setPage, token, videos: propVideos, se
     if (onOpenProfile) onOpenProfile(uname);
     else if (setPage) setPage("profile");
   };
-
-  const vid = videos[current] || videos[0];
+const vid = videos[current] || videos[0] || localVideos[0];
   if (!vid) return null;
   const commentsList = commentsFromDB.length > 0 ? commentsFromDB : (videos[activeComment]?.commentsList || []);
   const commentCount = commentsList.length || vid.comments || 0;
