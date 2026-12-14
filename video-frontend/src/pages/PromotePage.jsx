@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { ArrowLeft, Rocket, Eye, Heart, Check, ChevronRight, Wallet } from "lucide-react";
 
-const API = "http://127.0.0.1:8000";
+const API = "http://https://vibehub-cdvr.onrender.com";
 
 const T = {
   bg: "#121212",

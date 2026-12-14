@@ -7,7 +7,7 @@ import {
   Search, Bell, MoreHorizontal, ChevronLeft,
 } from "lucide-react";
 
-const API = "http://127.0.0.1:8000";
+const API = "https://vibehub-cdvr.onrender.com";
 const T = {
   bg: "#121212",
   card: "#1C1C1C",

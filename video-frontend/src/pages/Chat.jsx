@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 
-const API = "http://127.0.0.1:8000";
+const API = "https://vibehub-cdvr.onrender.com";
 const T = {
   bg: "#1E2624",
   header: "#1A2120",

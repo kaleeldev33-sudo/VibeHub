@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Home, Mail, Plus, Briefcase, User, Search, Menu } from "lucide-react";
 
-const API = "http://127.0.0.1:8000";
+const API = "http://https://vibehub-cdvr.onrender.com";
 // AFTER - works everywhere
 // const API = "https://your-backend.onrender.com";
 

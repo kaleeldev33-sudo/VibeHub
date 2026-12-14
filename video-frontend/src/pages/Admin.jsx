@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 
-const API = "http://127.0.0.1:8000";
+const API = "https://vibehub-cdvr.onrender.com";
 
 // === YOUR APP COLORS - NO MORE PURPLE ===
 const T = {

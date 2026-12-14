@@ -15,7 +15,7 @@ import EarnCoinsPage from "./pages/EarnCoinsPage"
 import SpinPage from "./pages/SpinPage"
 import MessagePage from "./pages/MessagePage"
 
-const API = "http://127.0.0.1:8000"
+const API = "https://vibehub-cdvr.onrender.com"
 
 function MainApp() {
   const [page, setPage] = useState(() => localStorage.getItem("returnTo") || "login")

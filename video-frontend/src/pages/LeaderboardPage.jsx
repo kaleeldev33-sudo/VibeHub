@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Home, Mail, Plus, Briefcase, User, ArrowLeft } from "lucide-react";
 
-const API = "http://127.0.0.1:8000";
+const API = "https://vibehub-cdvr.onrender.com";
 
 export default function LeaderboardPage({ setPage, user }) {
   const navigate = useNavigate();

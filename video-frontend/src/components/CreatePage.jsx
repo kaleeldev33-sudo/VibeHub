@@ -24,7 +24,7 @@ export default function CreatePage({ setPage, onVideoCreated, user }) {
   const [uploading, setUploading] = useState(false);
   const [uploadMsg, setUploadMsg] = useState("");
 
-  const API = "http://127.0.0.1:8000";
+  const API = "https://vibehub-cdvr.onrender.com";
   const T = { bg: "#121212", card: "#1C1C1C", border: "#2A2A2A", text: "#FFFFFF", muted: "#A8A8A8", accent: "#7FB3B0" };
 
   const getInitials = (name) => {
