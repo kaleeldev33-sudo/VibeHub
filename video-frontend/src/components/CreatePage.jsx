@@ -150,7 +150,7 @@ export default function CreatePage({ setPage, onVideoCreated, user }) {
         const formData = new FormData();
         formData.append("title", caption || "My VibeHub");
         formData.append("description", caption || "My VibeHub");
-        formData.append("category", "other");
+      formData.append("category", "general");
         formData.append("sound_name", selectedSound?.name || "Original sound");
         formData.append("sound_url", selectedSound?.url || "");
         formData.append("file", fileToUpload);

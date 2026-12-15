@@ -14,6 +14,8 @@ class CategoryEnum(str, Enum):
     music = "music"
     gaming = "gaming"
     general = "general"
+    sports = "sports"
+    other = "other"
 
 # USER
 class UserCreate(BaseModel):

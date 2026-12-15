@@ -5,14 +5,20 @@ from datetime import datetime, timedelta
 import enum
 from app.database import Base
 
-class CategoryEnum(str, enum.Enum):
+class CategoryEnum(str, Enum):
     comedy = "comedy"
     dance = "dance"
-    music = "music"
+    motivational = "motivational"
+    gist = "gist"
+    tech = "tech"
+    series = "series"
     education = "education"
+    music = "music"
+    gaming = "gaming"
+    general = "general"
     sports = "sports"
     other = "other"
-
+    
 class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, index=True)
