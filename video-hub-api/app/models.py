@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 import enum
 from app.database import Base
 
-class CategoryEnum(str, Enum):
+class CategoryEnum(str, enum.Enum):
     comedy = "comedy"
     dance = "dance"
     motivational = "motivational"
