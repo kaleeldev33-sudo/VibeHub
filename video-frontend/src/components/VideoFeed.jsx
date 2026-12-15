@@ -219,11 +219,20 @@ const videos = propVideos && propVideos.length ? propVideos : localVideos;
     // eslint-disable-next-line
   }, [selectedVideo, videos.length]);
 
+  // const getVideoSrc = (v) => {
+  //   if (!v?.video_url) return "";
+  //   if (v.video_url.startsWith("http") || v.video_url.startsWith("blob:") || v.video_url.startsWith("/test")) return v.video_url;
+  //   return `${API}${v.video_url.startsWith("/") ? "" : "/"}${v.video_url}`;
+  // };
+
   const getVideoSrc = (v) => {
-    if (!v?.video_url) return "";
-    if (v.video_url.startsWith("http") || v.video_url.startsWith("blob:") || v.video_url.startsWith("/test")) return v.video_url;
-    return `${API}${v.video_url.startsWith("/") ? "" : "/"}${v.video_url}`;
-  };
+  if (!v?.video_url) return "";
+  let url = v.video_url;
+  if (url.includes("127.0.0.1:8000")) url = url.replace("http://127.0.0.1:8000", API);
+  if (url.includes("localhost:8000")) url = url.replace("http://localhost:8000", API);
+  if (url.startsWith("http") || url.startsWith("blob:") || url.startsWith("/test")) return url;
+  return `${API}${url.startsWith("/") ? "" : "/"}${url}`;
+};
 
   const getStoryMedia = (s) => {
     if (!s?.media_url) return "";
