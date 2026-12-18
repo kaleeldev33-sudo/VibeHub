@@ -3,9 +3,8 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Home, Mail, Plus, Briefcase, User, Search, Menu } from "lucide-react";
 
-const API = "http://https://vibehub-cdvr.onrender.com";
-// AFTER - works everywhere
-// const API = "https://your-backend.onrender.com";
+// FIXED: Was "http://https://..." - that double protocol break everything
+const API = "https://vibehub-cdvr.onrender.com";
 
 const T = {
   bg: "#121212",
@@ -16,7 +15,6 @@ const T = {
   accent: "#7FB3B0",
 };
 
-// === SAME AS PROFILE.JSX - must match exactly ===
 const getAvatarKey = (username) => `vibehub_avatar_${String(username || "you").toLowerCase().replace("@", "")}`;
 const getStoredAvatar = (username) => {
   const v = localStorage.getItem(getAvatarKey(username)) || "";
@@ -34,10 +32,9 @@ const getAvatarFromUser = (u) => {
   return normalizeAvatar(u.profile_pic || u.avatar_url || u.avatar || "");
 };
 
-// === MATCHED WITH FEED + PROFILE - SAME INITIALS + SAME COLORS ===
 const getInitials = (name) => {
   if (!name) return "??";
-  const clean = name.replace("@", "").replace("_", " ").trim();
+  const clean = String(name).replace("@", "").replace("_", " ").trim();
   if (!clean) return "??";
   const parts = clean.split(/\s+/).filter(Boolean);
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
@@ -51,7 +48,6 @@ const getAvatarColor = (name) => {
   return colors[sum % colors.length];
 };
 
-// CHANGED: Avatar now show real DP pic if e dey, else initials like before
 const Avatar = ({ username, avatarUrl, size = 52, fontSize = 16 }) => {
   const pic = avatarUrl || getStoredAvatar(username);
   if (pic) {
@@ -69,8 +65,6 @@ const Avatar = ({ username, avatarUrl, size = 52, fontSize = 16 }) => {
   );
 };
 
-// === MATCHED WITH FEED - SAME LOGO STYLE ===
-// Feed: Vibe (white) + Hub (teal)
 const VibeHubLogo = () => (
   <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.3px", color: T.text }}>
     Vibe<span style={{ color: T.accent }}>Hub</span>
@@ -100,24 +94,23 @@ export default function MessagePage({ setPage }) {
     return d.toLocaleDateString();
   };
 
-  const fetchChats = useCallback(async () => {
+  // FIXED: isFirst - no more blinking "Loading..." every 15s
+  const fetchChats = useCallback(async (isFirst = false) => {
     if (!token) {
       setLoading(false);
       return;
     }
     try {
-      setLoading(true);
+      if (isFirst) setLoading(true);
       setError("");
       const res = await axios.get(`${API}/messages/conversations`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
       const mapped = (res.data || []).map((c) => {
-        const uname = c.username ? `@${c.username.replace("@", "")}` : "@user";
-        // CHANGED: Use backend DP first, then localStorage (same as Profile), then null = initials
+        const uname = c.username ? `@${String(c.username).replace("@", "")}` : "@user";
         const backendPic = getAvatarFromUser(c) || getAvatarFromUser(c.other_user) || normalizeAvatar(c.other_user_avatar || c.other_avatar);
         const pic = backendPic || getStoredAvatar(uname);
-        // Save to localStorage so Chat page go see am instantly too
         if (pic) localStorage.setItem(getAvatarKey(uname), pic);
         return {
           id: c.id || c.other_user_id || c.conversation_id,
@@ -140,7 +133,7 @@ export default function MessagePage({ setPage }) {
   }, [token]);
 
   useEffect(() => {
-    fetchChats();
+    fetchChats(true);
   }, [fetchChats]);
 
   useEffect(() => {
@@ -152,7 +145,7 @@ export default function MessagePage({ setPage }) {
         const uname = `@${String(u.username || "").replace("@", "")}`;
         const pic = getAvatarFromUser(u) || getStoredAvatar(uname);
         if (pic) localStorage.setItem(getAvatarKey(uname), pic);
-        return { ...u, avatar: pic || null };
+        return { ...u, username: String(u.username || ""), avatar: pic || null };
       });
       setAllUsers(users);
     }).catch(e => console.log("all users failed", e));
@@ -160,22 +153,23 @@ export default function MessagePage({ setPage }) {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      if (token) fetchChats();
+      if (token) fetchChats(false);
     }, 15000);
     return () => clearInterval(interval);
   }, [token, fetchChats]);
 
   const filtered = chats.filter(
     (c) =>
-      c.username.toLowerCase().includes(search.toLowerCase()) ||
-      c.name.toLowerCase().includes(search.toLowerCase()) ||
-      c.last.toLowerCase().includes(search.toLowerCase())
+      String(c.username || "").toLowerCase().includes(search.toLowerCase()) ||
+      String(c.name || "").toLowerCase().includes(search.toLowerCase()) ||
+      String(c.last || "").toLowerCase().includes(search.toLowerCase())
   );
 
+  // FIXED: String() guard - search no go crash if user no get username
   const searchedUsers = search.trim()
     ? allUsers.filter((u) =>
-        u.username.toLowerCase().includes(search.toLowerCase())
-      ).filter((u) => !chats.some((c) => String(c.other_user_id) === String(u.id) || String(c.other_user_id) === String(u.other_user_id)))
+        String(u.username || "").toLowerCase().includes(search.toLowerCase())
+      ).filter((u) => !chats.some((c) => String(c.other_user_id) === String(u.id)))
     : [];
 
   const go = (page) => {
@@ -194,7 +188,6 @@ export default function MessagePage({ setPage }) {
         { headers: { Authorization: `Bearer ${token}` } }
       );
     } catch {}
-    // CHANGED: Pass real avatar, not null - so Chat header go show same DP instantly
     navigate(`/chat/${chat.other_user_id}`, {
       state: { username: chat.username, avatar: chat.avatar || getStoredAvatar(chat.username), profile_pic: chat.avatar || getStoredAvatar(chat.username), name: chat.name },
     });
@@ -203,21 +196,15 @@ export default function MessagePage({ setPage }) {
   return (
     <div className="min-h-screen flex justify-center" style={{ background: T.bg, color: T.text }}>
       <div className="w-full max-w-[430px] min-h-screen pb-[90px] relative" style={{ background: T.bg }}>
-
-        {/* HEADER - MATCHED WITH FEED */}
         <div className="p-4 flex items-center justify-between">
           <VibeHubLogo />
           <button className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: T.card, border: `1px solid ${T.border}`, color: T.muted }}>
             <Menu size={18} />
           </button>
         </div>
-
-        {/* MESSAGES TITLE - like Feed style */}
         <div className="px-4 pb-3">
           <h1 className="font-bold text-[20px]" style={{ color: T.text }}>Messages</h1>
         </div>
-
-        {/* SEARCH */}
         <div className="px-4">
           <div className="flex items-center gap-2 rounded-full px-4 py-3" style={{ background: T.card, border: `1px solid ${T.border}` }}>
             <Search size={16} style={{ color: T.muted }} />
@@ -230,25 +217,19 @@ export default function MessagePage({ setPage }) {
             />
           </div>
         </div>
-
-        {/* CHAT LIST */}
         <div className="p-4">
           <p className="text-[11px] font-bold tracking-wider mb-3" style={{ color: T.muted }}>{search ? "SEARCH RESULTS" : "MESSAGES"}</p>
-
           {loading && (
             <p className="text-center py-8 text-[13px]" style={{ color: T.muted }}>Loading messages...</p>
           )}
-
           {!loading && error && (
             <div className="text-center py-8">
               <p className="text-[13px] mb-3" style={{ color: T.muted }}>{error}</p>
-              <button onClick={fetchChats} className="px-4 py-2 rounded-full text-[13px] font-bold" style={{ background: T.accent, color: "#121212" }}>Retry</button>
+              <button onClick={() => fetchChats(true)} className="px-4 py-2 rounded-full text-[13px] font-bold" style={{ background: T.accent, color: "#121212" }}>Retry</button>
             </div>
           )}
-
           {!loading && !error && (
             <div className="space-y-3">
-              {/* OLD CHATS - DP NOW MATCHES PROFILE */}
               {filtered.map((c) => (
                 <button key={c.id} onClick={() => openChat(c)} className="w-full flex items-center gap-3 rounded-[16px] p-3 text-left" style={{ background: T.card, border: `1px solid ${T.border}` }}>
                   <div className="relative shrink-0">
@@ -268,10 +249,8 @@ export default function MessagePage({ setPage }) {
                   </div>
                 </button>
               ))}
-
-              {/* NEW USERS - DP ALSO MATCHES */}
               {searchedUsers.map((u) => (
-                <button key={`user-${u.id}`} onClick={() => openChat({ id: u.id, other_user_id: u.other_user_id || u.id, username: `@${u.username}`, avatar: u.avatar || getStoredAvatar(`@${u.username}`), name: u.username })} className="w-full flex items-center gap-3 rounded-[16px] p-3 text-left" style={{ background: T.card, border: `1px solid ${T.border}` }}>
+                <button key={`user-${u.id}`} onClick={() => openChat({ id: u.id, other_user_id: u.id, username: `@${String(u.username || "").replace("@", "")}`, avatar: u.avatar || getStoredAvatar(`@${u.username}`), name: u.username })} className="w-full flex items-center gap-3 rounded-[16px] p-3 text-left" style={{ background: T.card, border: `1px solid ${T.border}` }}>
                   <Avatar username={u.username} avatarUrl={u.avatar} size={52} fontSize={16} />
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-[14px] truncate" style={{ color: T.text }}>@{u.username}</p>
@@ -279,7 +258,6 @@ export default function MessagePage({ setPage }) {
                   </div>
                 </button>
               ))}
-
               {filtered.length === 0 && searchedUsers.length === 0 && (
                 <p className="text-center py-8 text-[13px]" style={{ color: T.muted }}>
                   {search ? `No user found for "${search}"` : "No conversations yet. Search a name to start chatting."}
@@ -288,8 +266,6 @@ export default function MessagePage({ setPage }) {
             </div>
           )}
         </div>
-
-        {/* BOTTOM NAV */}
         <div className="fixed bottom-0 w-full max-w-[430px] flex justify-around items-center py-2.5 px-6 rounded-t-[24px] z-20" style={{ background: `${T.card}F2`, borderTop: `1px solid ${T.border}` }}>
           <button onClick={() => go("dashboard")} className="flex flex-col items-center" style={{ color: T.muted }}><Home size={20} /><span className="text-[9px] mt-1">Home</span></button>
           <button onClick={() => go("message")} className="flex flex-col items-center" style={{ color: T.text }}><Mail size={20} /><span className="text-[9px] mt-1">Message</span><span className="w-1 h-1 rounded-full mt-0.5" style={{ background: T.accent }} /></button>
@@ -297,7 +273,6 @@ export default function MessagePage({ setPage }) {
           <button onClick={() => go("wallet")} className="flex flex-col items-center" style={{ color: T.muted }}><Briefcase size={20} /><span className="text-[9px] mt-1">Wallet</span></button>
           <button onClick={() => go("profile")} className="flex flex-col items-center" style={{ color: T.muted }}><User size={20} /><span className="text-[9px] mt-1">Profile</span></button>
         </div>
-
       </div>
     </div>
   );

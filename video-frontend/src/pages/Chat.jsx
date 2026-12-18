@@ -14,8 +14,8 @@ const T = {
   input: "#2A3532",
 };
 
-// SAME AS PROFILE.JSX - must match exactly
-const getAvatarKey = (username) => `vibehub_avatar_${String(username || "you").toLowerCase()}`;
+// FIXED: Must match MessagePage + Profile EXACTLY - remove @ + lowercase
+const getAvatarKey = (username) => `vibehub_avatar_${String(username || "you").toLowerCase().replace("@", "")}`;
 const getStoredAvatar = (username) => {
   const v = localStorage.getItem(getAvatarKey(username)) || "";
   if (v.startsWith("blob:")) return "";
@@ -32,6 +32,19 @@ const getAvatarFromUser = (u) => {
   return normalizeAvatar(u.profile_pic || u.avatar_url || u.avatar || "");
 };
 
+const getInitials = (name) => {
+  if (!name) return "??";
+  const clean = String(name).replace("@", "").replace("_", " ").trim();
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return clean.slice(0, 2).toUpperCase();
+};
+const getAvatarColor = (name) => {
+  const colors = ["#7FB3B0", "#E5484D", "#F59E0B", "#8B5CF6", "#10B981", "#EC4899", "#3B82F6"];
+  let sum = 0; for (let c of (name || "?")) sum += c.charCodeAt(0);
+  return colors[sum % colors.length];
+};
+
 export default function Chat() {
   const { id } = useParams();
   const otherId = Number(id);
@@ -42,16 +55,15 @@ export default function Chat() {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
   const bottomRef = useRef(null);
 
   const username = location.state?.username || "@user";
   const name = location.state?.name || username;
-  // CHANGED: Read same localStorage key as Profile first, then location.state
   const cleanUsername = String(username).replace("@", "");
   const [avatarUrl, setAvatarUrl] = useState(() => getStoredAvatar(cleanUsername) || location.state?.avatar || location.state?.profile_pic || "");
 
-  // CHANGED: Avatar = fresh backend/localStorage -> location.state -> pravatar last
-  const avatar = avatarUrl || getStoredAvatar(cleanUsername) || location.state?.avatar || `https://i.pravatar.cc/100?u=${otherId}`;
+  const avatar = avatarUrl || getStoredAvatar(cleanUsername) || location.state?.avatar || "";
 
   const formatTime = (iso) => {
     if (!iso) return "";
@@ -60,7 +72,7 @@ export default function Chat() {
   };
 
   const fetchMessages = async () => {
-    if (!token) return;
+    if (!token || !otherId || Number.isNaN(otherId)) return;
     try {
       const res = await axios.get(`${API}/messages/${otherId}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -73,13 +85,10 @@ export default function Chat() {
     }
   };
 
-  // FIXED: Fetch by USERNAME like Profile does, not by numeric ID
   const fetchProfile = async () => {
     if (!token) return;
-    // 1. Try localStorage first - same as Profile
     const stored = getStoredAvatar(cleanUsername);
     if (stored) setAvatarUrl(stored);
-    // 2. Try backend by username - same endpoint Profile uses
     try {
       const res = await axios.get(`${API}/users/${cleanUsername}`, { headers: { Authorization: `Bearer ${token}` } });
       const u = res.data?.user || res.data?.profile || res.data;
@@ -95,7 +104,6 @@ export default function Chat() {
 
   useEffect(() => { fetchMessages(); fetchProfile(); }, [otherId]);
 
-  // ADDED: If Profile change DP while Chat open, update instantly
   useEffect(() => {
     const onStorage = () => {
       const stored = getStoredAvatar(cleanUsername);
@@ -116,10 +124,13 @@ export default function Chat() {
 
   const send = async (e) => {
     e.preventDefault();
-    if (!text.trim()) return;
+    if (!text.trim() || sending) return;
     const msgText = text;
+    const tempId = Date.now();
     setText("");
-    setMessages(prev => [...prev, { id: Date.now(), content: msgText, is_mine: true, created_at: new Date().toISOString() }]);
+    setSending(true);
+    // Optimistic
+    setMessages(prev => [...prev, { id: tempId, content: msgText, is_mine: true, created_at: new Date().toISOString() }]);
     try {
       await axios.post(`${API}/messages/send`,
         { receiver_id: otherId, content: msgText },
@@ -128,8 +139,11 @@ export default function Chat() {
       fetchMessages();
     } catch (err) {
       console.log(err);
-      alert("Failed to send. Check backend is running.");
-    }
+      // FIXED: Remove fake message if send fail
+      setMessages(prev => prev.filter(m => m.id !== tempId));
+      setText(msgText);
+      alert("Failed to send. Check network.");
+    } finally { setSending(false); }
   };
 
   const goBack = () => {
@@ -137,12 +151,18 @@ export default function Chat() {
     navigate("/");
   };
 
+  // FIXED: No more pravatar random face - use initials like Profile
+  const AvatarImg = ({ size = 38 }) => {
+    if (avatar) return <img src={avatar} onError={(e) => { e.currentTarget.style.display = "none"; }} style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover" }} />;
+    return <div style={{ width: size, height: size, borderRadius: "50%", background: getAvatarColor(username), display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 12, color: "#fff" }}>{getInitials(username)}</div>;
+  };
+
   return (
     <div className="min-h-screen flex justify-center" style={{ background: "#0F1514", color: T.text }}>
       <div className="w-full max-w-[430px] min-h-screen flex flex-col" style={{ background: T.bg }}>
         <div className="px-3 py-3 flex items-center gap-2.5 sticky top-0 z-10" style={{ background: T.header, borderBottom: `1px solid ${T.border}` }}>
           <button onClick={goBack} className="w-8 h-8 flex items-center justify-center rounded-full text-[18px] hover:bg-white/10">←</button>
-          <img src={avatar} onError={(e) => { e.currentTarget.src = `https://i.pravatar.cc/100?u=${otherId}`; }} className="w-[38px] h-[38px] rounded-full object-cover" />
+          <AvatarImg size={38} />
           <div className="flex-1 min-w-0">
             <p className="font-bold text-[14.5px] truncate leading-tight">{username}</p>
             <p className="text-[11.5px] truncate leading-tight" style={{ color: T.muted }}>Online • {name}</p>
@@ -155,8 +175,8 @@ export default function Chat() {
 
           {!loading && messages.length === 0 && (
             <div className="text-center py-12">
-              <img src={avatar} onError={(e) => { e.currentTarget.src = `https://i.pravatar.cc/100?u=${otherId}`; }} className="w-[64px] h-[64px] rounded-full mx-auto mb-2.5 object-cover" />
-              <p className="font-bold text-[14px]">{username}</p>
+              <AvatarImg size={64} />
+              <p className="font-bold text-[14px] mt-2">{username}</p>
               <p className="text-[12.5px] mt-1 px-8" style={{ color: T.muted }}>No messages yet. Say hi 👋</p>
               <p className="text-[11px] mt-2 inline-block px-3 py-1 rounded-full" style={{ background: T.card, color: T.muted }}>Messages are private</p>
             </div>
@@ -190,7 +210,7 @@ export default function Chat() {
             className="flex-1 rounded-full px-4 py-2.5 text-[13.5px] outline-none"
             style={{ background: T.input, border: `1px solid ${T.border}`, color: T.text }}
           />
-          <button type="submit" className="w-[40px] h-[40px] rounded-full flex items-center justify-center text-[16px] font-bold shrink-0" style={{ background: T.accent, color: "#12211F" }}>↑</button>
+          <button type="submit" disabled={sending} className="w-[40px] h-[40px] rounded-full flex items-center justify-center text-[16px] font-bold shrink-0" style={{ background: sending ? "#5A8F8B" : T.accent, color: "#12211F" }}>↑</button>
         </form>
       </div>
     </div>
