@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
@@ -39,7 +38,14 @@ def get_conversations(db: Session = Depends(get_db), current_user: User = Depend
             }
     return sorted(seen.values(), key=lambda x: x["last_message_at"] or "", reverse=True)
 
-# NEW - MUST BE BEFORE /{other_user_id} - IF YOU PUT AM AFTER, E GO BREAK
+# NEW - total unread for bottom nav badge - MUST BE BEFORE /{other_user_id}
+@router.get("/unread-count")
+def get_unread_count(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    count = db.query(Message).filter(
+        and_(Message.receiver_id == current_user.id, Message.is_read == False)
+    ).count()
+    return {"unread_count": count}
+
 @router.get("/users/all")
 def get_all_users(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     users = db.query(User).filter(User.id != current_user.id).all()
@@ -92,4 +98,3 @@ def mark_read(other_user_id: int, db: Session = Depends(get_db), current_user: U
     ).update({"is_read": True})
     db.commit()
     return {"ok": True}
-
