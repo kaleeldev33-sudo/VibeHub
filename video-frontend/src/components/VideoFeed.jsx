@@ -59,8 +59,8 @@ export default function VideoFeed({user,setPage,token,videos:propVideos,setVideo
   const [storyCaption,setStoryCaption]=useState("");
   const [uploadingStory,setUploadingStory]=useState(false);
   const storyFileRef=useRef(null);
-  const videoRefs=useRef({}); const feedRefs=useRef({}); const trackedViews=useRef(new Set()); const viewTimers=useRef({});
-
+const videoRefs=useRef({}); const audioRefs=useRef({}); const feedRefs=useRef({});
+const trackedViews=useRef(new Set()); const viewTimers=useRef({});
   useEffect(()=>{(async()=>{const usernames=[...new Set(videos.map(v=>v.owner_username||v.owner?.username||v.username).filter(Boolean))];const t=token||localStorage.getItem("token");for(let uname of usernames){const low=String(uname).toLowerCase();if(low===String(loggedUser).toLowerCase()||avatarsByUser[low])continue;try{const r=await axios.get(`${API}/users/${uname}`,{headers:t?{Authorization:`Bearer ${t}`}:{}});const av=r.data?.avatar_url||r.data?.profile_pic;if(av)setAvatarsByUser(p=>({...p,[low]:normalizeAvatar(av)}));}catch{}}})();},[videos.length]);
 
   const filteredVideos=searchText.trim()?videos.filter(v=>{const q=searchText.toLowerCase();return (v.owner_username||v.owner?.username||v.username||"").toLowerCase().includes(q)||(v.title||v.caption||"").toLowerCase().includes(q);}):videos;
@@ -77,8 +77,7 @@ export default function VideoFeed({user,setPage,token,videos:propVideos,setVideo
 
   const isStoryVideo = (c) => c?.media_type === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(c?.media_url || "");
   const handleView=(id)=>{if(!id||trackedViews.current.has(id))return;clearTimeout(viewTimers.current[id]);viewTimers.current[id]=setTimeout(async()=>{try{const t=token||localStorage.getItem("token");if(!t)return;await axios.post(`${API}/videos/${id}/view`,{},{headers:{Authorization:`Bearer ${t}`}});trackedViews.current.add(id);setVideos(p=>p.map(v=>String(v.id)===String(id)?{...v,view_count:(v.view_count||0)+1}:v));}catch{}},3000);};
-  const pauseAllExcept=(k)=>Object.entries(videoRefs.current).forEach(([i,el])=>{if(el&&Number(i)!==k)try{el.pause();}catch{}});
-
+ const pauseAllExcept=(k)=>{Object.entries(videoRefs.current).forEach(([i,el])=>{if(el&&Number(i)!==k)try{el.pause();}catch{}});Object.entries(audioRefs.current).forEach(([i,el])=>{if(el&&Number(i)!==k)try{el.pause();}catch{}});};
   useEffect(()=>{
     if(selectedVideo!==null){Object.values(feedRefs.current).forEach(el=>{try{el.pause();}catch{}});return;}
     const ob=new IntersectionObserver(es=>{es.forEach(e=>{const el=e.target;if(e.isIntersecting&&e.intersectionRatio>=0.5){Object.entries(feedRefs.current).forEach(([k,x])=>{if(x&&k!==el.dataset.vid)try{x.pause();}catch{}});el.muted=true;el.play().catch(()=>{});handleView(el.dataset.vid);}else try{el.pause();}catch{}});},{threshold:[0.5]});
@@ -138,7 +137,8 @@ export default function VideoFeed({user,setPage,token,videos:propVideos,setVideo
         {videos.map((v,idx)=>{const u=v.owner_username||v.owner?.username||v.username||"Unknown";return(
           <div key={v.id} style={{width:"100%",height:"100%",scrollSnapAlign:"start",position:"relative",background:"#000"}}>
           <video src={getVideoSrc(v)} muted playsInline style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",filter:"blur(30px) brightness(.6)",transform:"scale(1.2)"}}/>
-          <video ref={el=>{if(el)videoRefs.current[idx]=el;}} data-idx={idx} src={getVideoSrc(v)} autoPlay={idx===selectedVideo} muted loop playsInline onClick={e=>{if(e.target.muted){e.target.muted=false;e.target.volume=1;e.target.play().catch(()=>{});return;}e.target.paused?(pauseAllExcept(idx),e.target.play()):e.target.pause();}} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"contain",display:"block",background:"transparent",zIndex:1}}/>
+        <video ref={el=>{if(el)videoRefs.current[idx]=el;}} data-idx={idx} src={getVideoSrc(v)} autoPlay={idx===selectedVideo} muted loop playsInline onClick={e=>{const a=audioRefs.current[idx];if(a){if(a.paused){pauseAllExcept(idx);e.target.muted=true;e.target.play().catch(()=>{});a.play().catch(()=>{});}else{a.pause();e.target.pause();}return;}if(e.target.muted){e.target.muted=false;e.target.volume=1;e.target.play().catch(()=>{});return;}e.target.paused?(pauseAllExcept(idx),e.target.play()):e.target.pause();}} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"contain",display:"block",background:"transparent",zIndex:1}}/>
+          {v.sound_url?<audio ref={el=>{if(el)audioRefs.current[idx]=el;}} src={v.sound_url} loop preload="none"/>:null}
             <div style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",zIndex:20,background:T.overlay,border:`1px solid ${T.border}`,borderRadius:999,padding:"16px 10px",display:"flex",flexDirection:"column",gap:20,alignItems:"center"}}>
               <button onClick={()=>handleLike(v.id)} style={{background:"none",border:"none",cursor:"pointer",color:"#fff",display:"flex",flexDirection:"column",alignItems:"center"}}><Heart size={24} style={{color:liked[v.id]?T.like:"#fff",fill:liked[v.id]?T.like:"none"}}/><span style={{fontSize:10}}>{v.like_count||v.likes||0}</span></button>
               <button onClick={()=>{setCurrent(idx);setActiveComment(idx);}} style={{background:"none",border:"none",cursor:"pointer",color:"#fff",display:"flex",flexDirection:"column",alignItems:"center"}}><MessageCircle size={24}/><span style={{fontSize:10}}>{v.comments||0}</span></button>
