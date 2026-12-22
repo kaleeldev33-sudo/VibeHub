@@ -1,23 +1,36 @@
 from fastapi import APIRouter, Depends, HTTPException, Form, File, UploadFile
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
-import os, uuid, shutil
+import os
+import cloudinary
+import cloudinary.uploader
 from app.database import get_db
 from app.models import User, Story
 from app.dependencies.auth import get_current_user
 
 router = APIRouter(prefix="/stories", tags=["Stories"])
 
+cloudinary.config(
+    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
+    api_key=os.getenv("CLOUDINARY_API_KEY"),
+    api_secret=os.getenv("CLOUDINARY_API_SECRET"),
+    secure=True
+)
+
 @router.post("/upload")
 async def upload_story(caption: str = Form(""), file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    os.makedirs("uploads/stories", exist_ok=True)
-    ext = file.filename.split(".")[-1] if "." in file.filename else "jpg"
-    name = f"{uuid.uuid4().hex}.{ext}"
-    path = os.path.join("uploads/stories", name)
-    with open(path, "wb") as f:
-        shutil.copyfileobj(file.file, f)
+    if not os.getenv("CLOUDINARY_CLOUD_NAME"):
+        raise HTTPException(status_code=500, detail="Cloudinary not configured")
     is_video = (file.content_type or "").startswith("video/")
-    url = f"http://127.0.0.1:8000/{path.replace(chr(92), '/')}"
+    try:
+        result = cloudinary.uploader.upload(
+            file.file,
+            resource_type="video" if is_video else "image",
+            folder="vibehub/stories"
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Cloudinary upload failed: {str(e)}")
+    url = result.get("secure_url")
     story = Story(user_id=current_user.id, username=current_user.username, media_url=url, media_type="video" if is_video else "image", caption=caption, expires_at=datetime.utcnow() + timedelta(hours=24))
     db.add(story); db.commit(); db.refresh(story)
     return {"ok": True, "story": story}
