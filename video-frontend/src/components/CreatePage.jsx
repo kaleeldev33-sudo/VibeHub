@@ -75,11 +75,11 @@ export default function CreatePage({ setPage, onVideoCreated, user }) {
     { name: "Mirror", value: "scaleX(-1)" },
     { name: "Tilt", value: "rotate(5deg)" },
   ];
-  const sounds = [
+    const sounds = [
     { id: 1, name: "Original", url: null },
-    { id: 2, name: "Amapiano", url: "https://cdn.pixabay.com/audio/2022/03/24/audio_115b9d14f3.mp3" },
-    { id: 3, name: "Afrobeat", url: "https://cdn.pixabay.com/audio/2022/06/07/audio_b9bd4170e8.mp3" },
-    { id: 4, name: "Lo-fi", url: "https://cdn.pixabay.com/audio/2022/03/10/audio_115b9e9a48.mp3" },
+    { id: 2, name: "Vibe Beat 1", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" },
+    { id: 3, name: "Vibe Beat 2", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" },
+    { id: 4, name: "Vibe Beat 3", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3" },
   ];
 
   // FIX 1: Camera - stop old stream properly when facing changes
