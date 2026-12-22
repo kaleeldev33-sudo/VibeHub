@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, Form, File, UploadFile
 from sqlalchemy.orm import Session
 from typing import List
 from datetime import datetime, date
-import shutil
-import uuid
 import os
+import cloudinary
+import cloudinary.uploader
 
 from app import models, schemas
 from app.database import get_db
@@ -12,7 +12,13 @@ from app.dependencies.auth import get_current_user
 
 router = APIRouter(prefix="/videos", tags=["Videos"])
 
-# --- HELPER: Attach DP to video + block User object from Pydantic ---
+cloudinary.config(
+    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
+    api_key=os.getenv("CLOUDINARY_API_KEY"),
+    api_secret=os.getenv("CLOUDINARY_API_SECRET"),
+    secure=True
+)
+
 def enrich_video(v, db: Session, current_user=None):
     owner = db.query(models.User).filter(models.User.id == v.owner_id).first()
     avatar = ""
@@ -40,7 +46,6 @@ def enrich_video(v, db: Session, current_user=None):
             v.is_liked = bool(like)
         except:
             pass
-    # BLOCK User object - Pydantic no fit serialize am
     try:
         v.__dict__["owner"] = None
     except:
@@ -60,15 +65,17 @@ async def upload_video(
 ):
     if not file.content_type or not file.content_type.startswith("video/"):
         raise HTTPException(status_code=400, detail="File must be a video")
-    upload_dir = "uploads"
-    os.makedirs(upload_dir, exist_ok=True)
-    ext = file.filename.split(".")[-1] if "." in file.filename else "mp4"
-    unique_name = f"{uuid.uuid4().hex}.{ext}"
-    file_path = os.path.join(upload_dir, unique_name)
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-    file_path_unix = file_path.replace("\\", "/")
-    full_url = f"http://127.0.0.1:8000/{file_path_unix}"
+    if not os.getenv("CLOUDINARY_CLOUD_NAME"):
+        raise HTTPException(status_code=500, detail="Cloudinary not configured")
+    try:
+        result = cloudinary.uploader.upload(
+            file.file,
+            resource_type="video",
+            folder="vibehub/videos"
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Cloudinary upload failed: {str(e)}")
+    full_url = result.get("secure_url")
     db_video = models.Video(
         title=title, description=description, category=category,
         video_url=full_url, sound_name=sound_name, sound_url=sound_url,
@@ -79,7 +86,6 @@ async def upload_video(
     db.refresh(db_video)
     return enrich_video(db_video, db, current_user)
 
-# --- FEED: NO AUTH REQUIRED - FIXES 401 ---
 @router.get("", response_model=List[schemas.VideoOut])
 @router.get("/", response_model=List[schemas.VideoOut])
 def get_all_videos(db: Session = Depends(get_db)):
@@ -99,7 +105,6 @@ def get_videos_by_username(username: str, db: Session = Depends(get_db)):
     videos = db.query(models.Video).filter(models.Video.owner_id == user.id).order_by(models.Video.created_at.desc()).all()
     return [enrich_video(v, db, None) for v in videos]
 
-# --- SAVE / UNSAVE - FIXES SAVE NOT SAVING FOR DB ---
 @router.get("/saved", response_model=List[schemas.VideoOut])
 def get_saved_videos(db: Session = Depends(get_db), current_user = Depends(get_current_user)):
     SavedModel = getattr(models, "Saved", None) or getattr(models, "Save", None)
@@ -251,14 +256,6 @@ def delete_video(video_id: int, db: Session = Depends(get_db), current_user: mod
         raise HTTPException(status_code=404, detail="Video not found")
     if video.owner_id != current_user.id and current_user.username != "admin":
         raise HTTPException(status_code=403, detail="Not authorized")
-    try:
-        if "uploads" in video.video_url:
-            local_path = video.video_url.split("8000/")[-1].lstrip("/")
-            if os.path.exists(local_path):
-                os.remove(local_path)
-    except:
-        pass
     db.delete(video)
     db.commit()
     return {"detail": "Video deleted"}
-

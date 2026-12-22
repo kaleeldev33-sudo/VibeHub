@@ -8,3 +8,4 @@ pydantic
 email-validator
 pymysql
 requests
+cloudinary
