@@ -9,3 +9,4 @@ email-validator
 pymysql
 requests
 cloudinary
+psycopg2-binary
