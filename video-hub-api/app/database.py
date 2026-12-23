@@ -8,13 +8,17 @@ SQLALCHEMY_DATABASE_URL = os.getenv(
     "mysql+pymysql://root:@localhost/video_hub_db"
 )
 
-# Neon sometimes gives postgres://, SQLAlchemy needs postgresql://
 if SQLALCHEMY_DATABASE_URL.startswith("postgres://"):
     SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace(
         "postgres://", "postgresql://", 1
     )
 
-# Remove channel_binding, psycopg2 does not need it
+# Force psycopg2 driver
+if SQLALCHEMY_DATABASE_URL.startswith("postgresql://"):
+    SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace(
+        "postgresql://", "postgresql+psycopg2://", 1
+    )
+
 SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace(
     "&channel_binding=require", ""
 ).replace(
