@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { ArrowLeft, Rocket, Eye, Heart, Check, ChevronRight, Wallet } from "lucide-react";
 
-const API = "http://https://vibehub-cdvr.onrender.com";
+const API = "https://vibehub-cdvr.onrender.com";
 
 const T = {
   bg: "#121212",
@@ -13,11 +14,13 @@ const T = {
   accent: "#7FB3B0",
   like: "#E5484D",
 };
-
 export default function Promote({ user, token, setPage, videoId }) {
+  const params = useParams();
+  const navigate = useNavigate();
+  const routeVideoId = videoId || params.id || params.videoId || null;
   const [video, setVideo] = useState(null);
   const [myVideos, setMyVideos] = useState([]);
-  const [selectedVideoId, setSelectedVideoId] = useState(videoId || null);
+  const [selectedVideoId, setSelectedVideoId] = useState(routeVideoId);
   const [selected, setSelected] = useState(1);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -35,8 +38,8 @@ export default function Promote({ user, token, setPage, videoId }) {
   ];
 
   useEffect(() => {
-    setSelectedVideoId(videoId || null);
-  }, [videoId]);
+    if (routeVideoId) setSelectedVideoId(routeVideoId);
+  }, [routeVideoId]);
 
   useEffect(() => {
     const load = async () => {
@@ -149,8 +152,8 @@ export default function Promote({ user, token, setPage, videoId }) {
           </div>
           <h2 className="font-bold text-[22px] mt-5" style={{ color: T.text }}>Promotion Started!</h2>
           <p className="text-[13px] mt-2" style={{ color: T.muted }}>Your video go start to reach more people now. Check your video — e go show PROMOTED badge.</p>
-          <button onClick={() => setPage && setPage("dashboard")} className="w-full py-3.5 rounded-full font-bold mt-8" style={{ background: T.text, color: "#121212" }}>Back to Feed</button>
-          <button onClick={() => setPage && setPage("profile")} className="w-full py-3 rounded-full font-semibold mt-2" style={{ background: T.card, border: `1px solid ${T.border}`, color: T.text }}>View My Profile</button>
+          <button onClick={() => navigate("/")} className="w-full py-3.5 rounded-full font-bold mt-8" style={{ background: T.text, color: "#121212" }}>Back to Feed</button>
+          <button onClick={() => { localStorage.setItem("returnTo","profile"); navigate("/"); }}className="w-full py-3 rounded-full font-semibold mt-2" style={{ background: T.card, border: `1px solid ${T.border}`, color: T.text }}>View My Profile</button>
         </div>
       </div>
     );
@@ -160,7 +163,7 @@ export default function Promote({ user, token, setPage, videoId }) {
     <div className="min-h-screen flex justify-center" style={{ background: T.bg }}>
       <div className="w-full max-w-[430px] min-h-screen relative flex flex-col pb-24" style={{ background: T.bg }}>
         <div className="flex justify-between items-center p-4">
-          <button onClick={() => setPage && setPage("dashboard")} className="w-9 h-9 flex items-center justify-center" style={{ color: T.text }}><ArrowLeft size={22} /></button>
+          <button onClick={() => navigate("/")} className="w-9 h-9 flex items-center justify-center" style={{ color: T.text }}><ArrowLeft size={22} /></button>
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg flex items-center justify-center font-black text-[11px]" style={{ background: T.card, border: `1px solid ${T.border}`, color: T.text }}>VH</div>
             <span className="font-bold text-[14px] tracking-wide" style={{ color: T.text }}>Vibe<span style={{ color: T.accent }}>Hub</span></span>
