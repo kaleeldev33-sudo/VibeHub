@@ -25,6 +25,7 @@ export default function AdminPage({ setPage, user, token }) {
   const [features, setFeatures] = useState({ promote: true, gifts: false, ads: false });
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(null); // null=checking, true=admin, false=blocked
 
   const t = token || localStorage.getItem("token") || localStorage.getItem("access_token");
   const headers = t ? { Authorization: `Bearer ${t}` } : {};
@@ -35,9 +36,17 @@ export default function AdminPage({ setPage, user, token }) {
     else window.location.href = p === "dashboard" ? "/" : `/${p}`;
   };
 
-  useEffect(() => {
+   useEffect(() => {
     const load = async () => {
       setLoading(true);
+      // PROTECTION: check admin first, do not load admin data for normal users
+      if (!t) { setIsAdmin(false); setLoading(false); return; }
+      try {
+        const me = await axios.get(`${API}/users/me`, { headers });
+        const ok = me.data?.is_admin === true || String(me.data?.username || displayUser).toLowerCase() === "kaleel_dev";
+        setIsAdmin(ok);
+        if (!ok) { setLoading(false); return; }
+      } catch { setIsAdmin(false); setLoading(false); return; }
       try {
         const r = await axios.get(`${API}/admin/videos`, { headers });
         setVideos(Array.isArray(r.data) ? r.data : []);
@@ -139,6 +148,17 @@ export default function AdminPage({ setPage, user, token }) {
     if (!v.video_url) return "";
     return v.video_url.startsWith("http") ? v.video_url : `${API}${v.video_url.startsWith("/") ? "" : "/"}${v.video_url}`;
   };
+
+  if (isAdmin === null) return <div className="min-h-screen flex items-center justify-center" style={{ background: T.bg, color: T.muted }}>Checking admin access...</div>;
+  if (isAdmin === false) return (
+    <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center" style={{ background: T.bg, color: T.text }}>
+      <p className="text-4xl mb-3">🔒</p>
+      <h2 className="font-bold text-xl">Admin Only</h2>
+      <p className="text-[13px] mt-2" style={{ color: T.muted }}>This page is only for VibeHub admin. Login with admin account.</p>
+      <button onClick={() => go("dashboard")} className="mt-6 px-6 py-3 rounded-full font-bold text-sm" style={{ background: T.accent, color: "#121212" }}>Go to Feed</button>
+    </div>
+  );
+
 
   const MenuItem = ({ k, icon, label, count }) => (
     <button
