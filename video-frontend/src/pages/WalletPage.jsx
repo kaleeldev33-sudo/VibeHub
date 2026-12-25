@@ -35,15 +35,15 @@ export default function WalletPage({ setPage }) {
   const [showTopUp, setShowTopUp] = useState(false);
   const [topUpLoading, setTopUpLoading] = useState(null);
   const [tasks, setTasks] = useState([
-    { id: 1, key: "watch_5", title: "Watch 5 Videos", reward: 200, icon: Play, done: false, progress: 0, watched: 0, needed: 5 },
-    { id: 2, key: "like_10", title: "Like 10 Videos", reward: 150, icon: Heart, done: false, progress: 0, watched: 0, needed: 10 },
+    { id: 1, key: "watch_5", title: "Watch 5 Videos", reward: 20, icon: Play, done: false, progress: 0, watched: 0, needed: 5 },
+    { id: 2, key: "like_10", title: "Like 10 Videos", reward: 15, icon: Heart, done: false, progress: 0, watched: 0, needed: 10 },
     { id: 3, key: "invite_friend", title: "Invite Friend", reward: 500, icon: UserPlus, done: false, progress: 0, locked: true },
-    { id: 4, key: "daily_checkin", title: "Daily Check-In", reward: 50, icon: CalendarCheck, done: false, progress: 100 },
+    { id: 4, key: "daily_checkin", title: "Daily Check-In", reward: 10, icon: CalendarCheck, done: false, progress: 100 },
     // ADDED: 4 new tasks - key must match backend exactly
-    { id: 5, key: "post_1", title: "Post 1 Video", reward: 300, icon: Play, done: false, progress: 0, watched: 0, needed: 1 },
-    { id: 6, key: "comment_3", title: "Comment on 3 Videos", reward: 100, icon: Heart, done: false, progress: 0, watched: 0, needed: 3 },
-   { id: 7, key: "share_1", title: "Share 1 Video", reward: 80, icon: UserPlus, done: false, progress: 0, watched: 0, needed: 1 },
-    { id: 8, key: "follow_2", title: "Follow 2 Creators", reward: 120, icon: UserPlus, done: false, progress: 0, watched: 0, needed: 2 },
+    { id: 5, key: "post_1", title: "Post 1 Video", reward: 50, icon: Play, done: false, progress: 0, watched: 0, needed: 1 },
+    { id: 6, key: "comment_3", title: "Comment on 3 Videos", reward: 15, icon: Heart, done: false, progress: 0, watched: 0, needed: 3 },
+   { id: 7, key: "share_1", title: "Share 1 Video", reward: 10, icon: UserPlus, done: false, progress: 0, watched: 0, needed: 1 },
+    { id: 8, key: "follow_2", title: "Follow 2 Creators", reward: 20, icon: UserPlus, done: false, progress: 0, watched: 0, needed: 2 },
   ]);
   const token = localStorage.getItem("token");
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
@@ -233,6 +233,20 @@ export default function WalletPage({ setPage }) {
             <button onClick={() => setShowTopUp(true)} className="px-4 py-2 rounded-full text-[12px] font-bold" style={{ background: "rgba(127,179,176,0.15)", color: T.accent, border: `1px solid ${T.border}`}}>Buy Coins</button>
           </div>
         </div>
+
+        <div className="px-4 mt-3">
+          <button onClick={() => go("spin")} className="w-full flex justify-between items-center rounded-[16px] p-3.5" style={{ background: T.card, border: `1px solid ${T.border}` }}>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: "rgba(127,179,176,0.15)" }}><Coins size={18} style={{ color: T.accent }} /></div>
+              <div className="text-left">
+                <p className="text-[13px] font-bold" style={{ color: T.text }}>Spin & Win</p>
+                <p className="text-[11px]" style={{ color: T.muted }}>Try your luck for free coins</p>
+              </div>
+            </div>
+            <span className="px-4 py-2 rounded-full text-[12px] font-bold" style={{ background: T.accent, color: "#121212" }}>Spin</span>
+          </button>
+        </div>
+
         <div className="flex mt-6 border-b" style={{ borderColor: T.border }}>
           <button className="flex-1 py-3.5 font-bold text-[14px]" style={{ color: T.text, borderBottom:`2px solid ${T.accent}` }}>My Wallet</button>
           <button onClick={() => go("leaderboard")} className="flex-1 py-3.5 font-bold text-[14px]" style={{ color: T.muted }}>Leaderboard</button>
