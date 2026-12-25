@@ -18,7 +18,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 def require_admin(current_user: User = Depends(get_current_user)):
     is_admin = getattr(current_user, "is_admin", False)
-    if current_user.username != "kaleel_dev" and not is_admin:
+    if (current_user.username or "").lower() != "kaleel_dev" and not is_admin:
         raise HTTPException(status_code=403, detail="Admin only")
     return current_user
 
@@ -86,7 +86,7 @@ def block_user(user_id: int, db: Session = Depends(get_db), admin: User = Depend
     u = db.query(User).filter(User.id == user_id).first()
     if not u:
         raise HTTPException(status_code=404, detail="User not found")
-    if u.username == "kaleel_dev" or u.id == admin.id:
+    if (u.username or "").lower() == "kaleel_dev" or u.id == admin.id:
         raise HTTPException(status_code=403, detail="You cannot block admin account")
     if hasattr(u, "is_blocked"):
         u.is_blocked = True
