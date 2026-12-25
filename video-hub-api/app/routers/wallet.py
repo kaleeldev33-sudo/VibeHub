@@ -117,15 +117,15 @@ def get_tasks(db: Session = Depends(get_db), current_user: User = Depends(get_cu
     follow_count = _get_follow_count(db, current_user.id, today)
     claimed = {t.type for t in db.query(Transaction).filter(Transaction.user_id == current_user.id, Transaction.created_at >= today, Transaction.type.like("task_%")).all()}
     return [
-        {"id": 1, "key": "watch_5", "title": "Watch 5 Videos", "reward": 200, "progress": min(100, int(watch_count / 5 * 100)), "done": "task_watch_5" in claimed, "count": watch_count, "watched": watch_count, "needed": 5},
-        {"id": 2, "key": "like_10", "title": "Like 10 Videos", "reward": 150, "progress": min(100, int(like_count / 10 * 100)), "done": "task_like_10" in claimed, "count": like_count, "watched": like_count, "needed": 10},
+        {"id": 1, "key": "watch_5", "title": "Watch 5 Videos", "reward": 20, "progress": min(100, int(watch_count / 5 * 100)), "done": "task_watch_5" in claimed, "count": watch_count, "watched": watch_count, "needed": 5},
+        {"id": 2, "key": "like_10", "title": "Like 10 Videos", "reward": 15, "progress": min(100, int(like_count / 10 * 100)), "done": "task_like_10" in claimed, "count": like_count, "watched": like_count, "needed": 10},
         {"id": 3, "key": "invite_friend", "title": "Invite Friend", "reward": 500, "progress": 0, "done": "task_invite_friend" in claimed, "count": 0, "watched": 0, "needed": 1, "locked": True},
-        {"id": 4, "key": "daily_checkin", "title": "Daily Check-In", "reward": 50, "progress": 100, "done": "task_daily_checkin" in claimed, "count": 1, "watched": 1, "needed": 1},
+        {"id": 4, "key": "daily_checkin", "title": "Daily Check-In", "reward": 10, "progress": 100, "done": "task_daily_checkin" in claimed, "count": 1, "watched": 1, "needed": 1},
         # ADDED: 4 new tasks
-        {"id": 5, "key": "post_1", "title": "Post 1 Video", "reward": 300, "progress": min(100, int(post_count / 1 * 100)), "done": "task_post_1" in claimed, "count": post_count, "watched": post_count, "needed": 1},
-        {"id": 6, "key": "comment_3", "title": "Comment on 3 Videos", "reward": 100, "progress": min(100, int(comment_count / 3 * 100)), "done": "task_comment_3" in claimed, "count": comment_count, "watched": comment_count, "needed": 3},
-        {"id": 7, "key": "share_1", "title": "Share 1 Video", "reward": 80, "progress": 100, "done": "task_share_1" in claimed, "count": 1, "watched": 1, "needed": 1},
-        {"id": 8, "key": "follow_2", "title": "Follow 2 Creators", "reward": 120, "progress": min(100, int(follow_count / 2 * 100)), "done": "task_follow_2" in claimed, "count": follow_count, "watched": follow_count, "needed": 2},
+        {"id": 5, "key": "post_1", "title": "Post 1 Video", "reward": 50, "progress": min(100, int(post_count / 1 * 100)), "done": "task_post_1" in claimed, "count": post_count, "watched": post_count, "needed": 1},
+        {"id": 6, "key": "comment_3", "title": "Comment on 3 Videos", "reward": 15, "progress": min(100, int(comment_count / 3 * 100)), "done": "task_comment_3" in claimed, "count": comment_count, "watched": comment_count, "needed": 3},
+        {"id": 7, "key": "share_1", "title": "Share 1 Video", "reward": 10, "progress": 100, "done": "task_share_1" in claimed, "count": 1, "watched": 1, "needed": 1},
+        {"id": 8, "key": "follow_2", "title": "Follow 2 Creators", "reward": 20, "progress": min(100, int(follow_count / 2 * 100)), "done": "task_follow_2" in claimed, "count": follow_count, "watched": follow_count, "needed": 2},
     ]
 
 @router.post("/claim/{task_key}")
@@ -138,38 +138,38 @@ def claim_task(task_key: str, db: Session = Depends(get_db), current_user: User 
         count = _get_watch_count(db, current_user.id, today)
         if count < 5:
             raise HTTPException(status_code=400, detail=f"You never watch 5 videos yet. You watch {count}/5")
-        reward = 200
+        reward = 20
         title = "Watch 5 Videos"
     elif task_key == "like_10":
         count = _get_like_count(db, current_user.id, today)
         if count < 10:
             raise HTTPException(status_code=400, detail=f"You never like 10 videos yet. You like {count}/10")
-        reward = 150
+        reward = 15
         title = "Like 10 Videos"
     elif task_key == "daily_checkin":
-        reward = 50
+        reward = 10
         title = "Daily Check-In"
     # ADDED: Claim logic for new tasks
     elif task_key == "post_1":
         count = _get_post_count(db, current_user.id, today)
         if count < 1:
             raise HTTPException(status_code=400, detail=f"You never post video today yet. You post {count}/1")
-        reward = 300
+        reward = 50
         title = "Post 1 Video"
     elif task_key == "comment_3":
         count = _get_comment_count(db, current_user.id, today)
         if count < 3:
             raise HTTPException(status_code=400, detail=f"You never comment 3 times yet. You comment {count}/3")
-        reward = 100
+        reward = 15
         title = "Comment on 3 Videos"
     elif task_key == "share_1":
-        reward = 80
+        reward = 10
         title = "Share 1 Video"
     elif task_key == "follow_2":
         count = _get_follow_count(db, current_user.id, today)
         if count < 2:
             raise HTTPException(status_code=400, detail=f"You never follow 2 creators yet. You follow {count}/2")
-        reward = 120
+        reward = 20
         title = "Follow 2 Creators"
     elif task_key == "invite_friend":
         raise HTTPException(status_code=400, detail="Invite Friend need invite tracking - coming in V2")
@@ -212,7 +212,7 @@ def topup_verify(payload: TopUpVerifyIn, db: Session = Depends(get_db), current_
     # Find pending by reference
     
         # DEMO MODE GUARD: Only kaleel_dev fit use free demo Top Up for testing
-    if (not PAYSTACK_SECRET or payload.demo) and current_user.username != "kaleel_dev":
+    if (not PAYSTACK_SECRET or payload.demo) and (current_user.username or "").lower() != "kaleel_dev":
         raise HTTPException(status_code=403, detail="Demo Top Up na for test account only. Real Top Up coming in V2.")
     
     tx = None
