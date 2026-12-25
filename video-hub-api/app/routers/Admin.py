@@ -86,6 +86,8 @@ def block_user(user_id: int, db: Session = Depends(get_db), admin: User = Depend
     u = db.query(User).filter(User.id == user_id).first()
     if not u:
         raise HTTPException(status_code=404, detail="User not found")
+    if u.username == "kaleel_dev" or u.id == admin.id:
+        raise HTTPException(status_code=403, detail="You cannot block admin account")
     if hasattr(u, "is_blocked"):
         u.is_blocked = True
     if hasattr(u, "is_banned"):
@@ -242,3 +244,64 @@ def reject_cashout(cashout_id: int, db: Session = Depends(get_db), admin: User =
     c.status = "rejected"
     db.commit()
     return {"message": "Cashout rejected", "status": "success"}
+
+# ============ 6. MISSING ADMIN ACTIONS ============
+@router.delete("/users/{user_id}")
+def delete_user(user_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    u = db.query(User).filter(User.id == user_id).first()
+    if not u:
+        raise HTTPException(status_code=404, detail="User not found")
+    if u.username == "kaleel_dev" or u.id == admin.id:
+        raise HTTPException(status_code=403, detail="You cannot delete admin account")
+    db.delete(u)
+    db.commit()
+    return {"message": "User deleted", "status": "success"}
+
+@router.post("/users/{user_id}/make-admin")
+def make_admin(user_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    u = db.query(User).filter(User.id == user_id).first()
+    if not u:
+        raise HTTPException(status_code=404, detail="User not found")
+    if not hasattr(u, "is_admin"):
+        raise HTTPException(status_code=400, detail="is_admin column not in User model")
+    u.is_admin = True
+    db.commit()
+    return {"message": f"{u.username} is now admin", "status": "success"}
+
+@router.post("/videos/{video_id}/approve")
+def approve_video(video_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    v = db.query(Video).filter(Video.id == video_id).first()
+    if not v:
+        raise HTTPException(status_code=404, detail="Video not found")
+    if hasattr(v, "is_approved"):
+        v.is_approved = True
+    if hasattr(v, "status"):
+        v.status = "approved"
+    db.commit()
+    return {"message": "Video approved", "status": "success"}
+
+@router.post("/promotions/{promo_id}/approve")
+def approve_promotion(promo_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    p = db.query(Promotion).filter(Promotion.id == promo_id).first()
+    if not p:
+        raise HTTPException(status_code=404, detail="Promotion not found")
+    if hasattr(p, "status"):
+        p.status = "approved"
+    v = db.query(Video).filter(Video.id == p.video_id).first()
+    if v and hasattr(v, "is_promoted"):
+        v.is_promoted = 1
+    db.commit()
+    return {"message": "Promotion approved", "status": "success"}
+
+@router.post("/promotions/{promo_id}/reject")
+def reject_promotion(promo_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    p = db.query(Promotion).filter(Promotion.id == promo_id).first()
+    if not p:
+        raise HTTPException(status_code=404, detail="Promotion not found")
+    if hasattr(p, "status"):
+        p.status = "rejected"
+    v = db.query(Video).filter(Video.id == p.video_id).first()
+    if v and hasattr(v, "is_promoted"):
+        v.is_promoted = 0
+    db.commit()
+    return {"message": "Promotion rejected", "status": "success"}
